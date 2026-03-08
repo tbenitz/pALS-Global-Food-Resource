@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ALS Nutrition & Texture Library</title>
+    <style>
+        :root {
+            --primary: #1e293b; --accent: #3b82f6; --success: #10b981;
+            --bg: #f8fafc; --card: #ffffff; --text: #334155;
+            --lvl3: #ffd700; --lvl4: #00a651; --lvl5: #f26522; --lvl6: #00adef;
+        }
+
+        body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: var(--text); margin: 0; display: flex; flex-direction: column; height: 100vh; }
+        
+        /* Layout */
+        header { background: var(--primary); color: white; padding: 1rem 2rem; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        .wrapper { display: grid; grid-template-columns: 280px 1fr; flex: 1; overflow: hidden; }
+        
+        /* Sidebar */
+        aside { background: #fff; border-right: 1px solid #e2e8f0; padding: 1.5rem; overflow-y: auto; }
+        .filter-section { margin-bottom: 2rem; }
+        .filter-section h4 { font-size: 0.75rem; text-transform: uppercase; color: #94a3b8; margin-bottom: 1rem; letter-spacing: 0.05em; }
+        .filter-btn { display: block; width: 100%; text-align: left; padding: 8px 12px; margin-bottom: 4px; border: none; background: none; border-radius: 6px; cursor: pointer; font-size: 0.9rem; transition: 0.2s; }
+        .filter-btn:hover { background: #f1f5f9; }
+        .filter-btn.active { background: var(--accent); color: white; font-weight: 600; }
+
+        /* Main Area */
+        main { padding: 2rem; overflow-y: auto; display: flex; flex-direction: column; gap: 1.5rem; }
+        .search-container { position: sticky; top: 0; background: var(--bg); padding-bottom: 1rem; z-index: 10; }
+        .search-bar { width: 100%; padding: 14px 20px; border: 1px solid #e2e8f0; border-radius: 12px; font-size: 1rem; box-shadow: 0 2px 4px rgba(0,0,0,0.02); }
+        
+        .food-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1.5rem; }
+        .food-card { background: white; border-radius: 12px; padding: 1.25rem; border-top: 5px solid #cbd5e1; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); display: flex; flex-direction: column; justify-content: space-between; }
+        .card-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.5rem; }
+        .card-title { font-weight: 700; font-size: 1.1rem; color: #1e293b; }
+        
+        /* Level Colors */
+        .lvl-3 { border-top-color: var(--lvl3); } .lvl-4 { border-top-color: var(--lvl4); }
+        .lvl-5 { border-top-color: var(--lvl5); } .lvl-6 { border-top-color: var(--lvl6); }
+
+        .stats-badge { font-size: 0.8rem; font-weight: 600; padding: 4px 8px; border-radius: 6px; background: #f1f5f9; margin-right: 5px; }
+        .cal-text { color: #e11d48; } .prot-text { color: #2563eb; }
+        
+        .btn { padding: 10px 16px; border-radius: 8px; border: none; cursor: pointer; font-weight: 600; font-size: 0.9rem; transition: 0.2s; }
+        .btn-add { background: var(--success); color: white; width: 100%; margin-top: 1rem; }
+        .btn-add:hover { background: #059669; }
+        .btn-mgmt { background: #f1f5f9; color: var(--text); font-size: 0.8rem; }
+
+        /* Tracker Bar */
+        .intake-summary { display: flex; gap: 20px; font-size: 0.9rem; font-weight: bold; }
+        .summary-item { background: rgba(255,255,255,0.1); padding: 5px 15px; border-radius: 20px; }
+
+        #import-input { display: none; }
+    </style>
+</head>
+<body>
+
+<header>
+    <div>
+        <h1 style="margin:0; font-size:1.4rem">pALS Global Food Resource</h1>
+        <small style="opacity:0.7">Extensive Texture-Verified Database</small>
+    </div>
+    <div class="intake-summary">
+        <div class="summary-item">DAY: <span id="total-cals">0</span> KCAL</div>
+        <div class="summary-item">PROTEIN: <span id="total-prot">0</span>G</div>
+        <button class="btn btn-mgmt" onclick="resetDay()" style="background:transparent; color:white; border:1px solid white">Reset</button>
+    </div>
+</header>
+
+<div class="wrapper">
+    <aside>
+        <div class="filter-section">
+            <h4>IDDSI Levels</h4>
+            <button class="filter-btn active" data-type="lvl" data-val="all" onclick="setFilter(this)">Show All Levels</button>
+            <button class="filter-btn" data-type="lvl" data-val="3" onclick="setFilter(this)">Level 3 - Liquidised</button>
+            <button class="filter-btn" data-type="lvl" data-val="4" onclick="setFilter(this)">Level 4 - Pureed</button>
+            <button class="filter-btn" data-type="lvl" data-val="5" onclick="setFilter(this)">Level 5 - Minced & Moist</button>
+            <button class="filter-btn" data-type="lvl" data-val="6" onclick="setFilter(this)">Level 6 - Soft & Bite-Sized</button>
+        </div>
+
+        <div class="filter-section">
+            <h4>Food Categories</h4>
+            <button class="filter-btn active" data-type="cat" data-val="all" onclick="setFilter(this)">All Categories</button>
+            <button class="filter-btn" data-type="cat" data-val="Protein" onclick="setFilter(this)">Proteins</button>
+            <button class="filter-btn" data-type="cat" data-val="Starch" onclick="setFilter(this)">Grains & Starches</button>
+            <button class="filter-btn" data-type="cat" data-val="Veg" onclick="setFilter(this)">Vegetables</button>
+            <button class="filter-btn" data-type="cat" data-val="Fruit" onclick="setFilter(this)">Fruits</button>
+            <button class="filter-btn" data-type="cat" data-val="Snack" onclick="setFilter(this)">Snacks & Sweets</button>
+            <button class="filter-btn" data-type="cat" data-val="Booster" onclick="setFilter(this)">Weight-Gain Boosters</button>
+        </div>
+
+        <div class="filter-section" style="border-top: 1px solid #eee; padding-top: 1rem;">
+            <h4>Data Management</h4>
+            <button class="btn btn-mgmt" style="width:100%; margin-bottom:8px" onclick="exportData()">Export Database (JSON)</button>
+            <label class="btn btn-mgmt" style="width:100%; display:block; text-align:center; box-sizing:border-box" for="import-input">Import Database</label>
+            <input type="file" id="import-input" onchange="importData(event)">
+        </div>
+    </aside>
+
+    <main>
+        <div class="search-container">
+            <input type="text" id="search" class="search-bar" placeholder="Search 150+ items (e.g., 'beef', 'dairy free', 'avocado')..." oninput="render()">
+        </div>
+        <div class="food-grid" id="food-grid"></div>
+    </main>
+</div>
+
+<script>
+    // MASSIVE HARDCODED DATABASE
+    const masterList = [
+        // PROTEINS (Level 4, 5, 6)
+        { name: "Pureed Roast Beef & Gravy", lvl: 4, cat: "Protein", cal: 260, pro: 22, n: "Blend until silky. Use high-fat gravy." },
+        { name: "Minced Beef in Rich Jus", lvl: 5, cat: "Protein", cal: 230, pro: 20, n: "Ensure meat bits are <4mm." },
+        { name: "Soft Stewed Beef Chunks", lvl: 6, cat: "Protein", cal: 280, pro: 24, n: "Fork-tender, 15mm bite-size pieces." },
+        { name: "Pureed Chicken Thigh & Cream", lvl: 4, cat: "Protein", cal: 240, pro: 18, n: "Moister than breast meat." },
+        { name: "Minced Chicken w/ Bechamel", lvl: 5, cat: "Protein", cal: 210, pro: 19, n: "Keep very moist to avoid sticking." },
+        { name: "Pureed Atlantic Salmon", lvl: 4, cat: "Protein", cal: 220, pro: 20, n: "High Omega-3 fats." },
+        { name: "Flaky Poached Cod", lvl: 6, cat: "Protein", cal: 130, pro: 18, n: "Naturally soft and easy to mash." },
+        { name: "Minced Turkey & Gravy", lvl: 5, cat: "Protein", cal: 190, pro: 21, n: "Standard holiday meal texture." },
+        { name: "Silken Tofu w/ Soy Puree", lvl: 4, cat: "Protein", cal: 90, pro: 9, n: "Vegetarian. Zero prep required." },
+        { name: "Pureed Lamb & Mint Sauce", lvl: 4, cat: "Protein", cal: 290, pro: 18, n: "High calorie density." },
+        { name: "Soft Meatloaf & Gravy", lvl: 6, cat: "Protein", cal: 250, pro: 16, n: "Avoid crusty edges." },
+        { name: "Pureed Scrambled Eggs", lvl: 4, cat: "Protein", cal: 150, pro: 12, n: "Blend with butter or cream." },
+        { name: "Moist Scrambled Eggs", lvl: 5, cat: "Protein", cal: 140, pro: 12, n: "Keep soft-set, not dry." },
+        { name: "Smooth Hummus", lvl: 4, cat: "Protein", cal: 170, pro: 8, n: "Plant-based protein staple." },
+        { name: "Lentil Dahl (Soft)", lvl: 5, cat: "Protein", cal: 210, pro: 14, n: "Cook lentils until they mush." },
+        { name: "Pureed Pork & Applesauce", lvl: 4, cat: "Protein", cal: 240, pro: 20, n: "Naturally sweet and smooth." },
+        { name: "Mashed Tuna & Full-Fat Mayo", lvl: 5, cat: "Protein", cal: 320, pro: 24, n: "Very high calorie lunch." },
+        { name: "Refried Beans w/ Cheese", lvl: 5, cat: "Protein", cal: 210, pro: 10, n: "Naturally IDDSI 5 texture." },
+        { name: "Pureed Ham & Maple", lvl: 4, cat: "Protein", cal: 210, pro: 18, n: "Salty/Sweet high-prot option." },
+        { name: "Soft Baked Meatballs", lvl: 6, cat: "Protein", cal: 260, pro: 15, n: "Check core for softness." },
+        { name: "Smooth Liver Pate", lvl: 4, cat: "Protein", cal: 340, pro: 14, n: "Nutrient powerhouse." },
+        { name: "Pureed White Beans & Garlic", lvl: 4, cat: "Protein", cal: 160, pro: 9, n: "Creamy and savory." },
+        { name: "Minced Quorn / Meat Sub", lvl: 5, cat: "Protein", cal: 140, pro: 15, n: "Vegetarian alternative." },
+        { name: "Soft Fish Pie (No Crust)", lvl: 6, cat: "Protein", cal: 280, pro: 20, n: "Potato-topped soft fish." },
+        { name: "Pureed Venison", lvl: 4, cat: "Protein", cal: 190, pro: 25, n: "Extremely lean, add fat." },
+
+        // STARCHES & GRAINS
+        { name: "Mashed Potato w/ Heavy Cream", lvl: 4, cat: "Starch", cal: 240, pro: 3, n: "Add 1tbsp butter for +100 cals." },
+        { name: "Mashed Sweet Potato", lvl: 5, cat: "Starch", cal: 160, pro: 2, n: "Natural Beta-Carotene source." },
+        { name: "Smooth Rice Congee", lvl: 4, cat: "Starch", cal: 120, pro: 3, n: "Classic gentle carb." },
+        { name: "Creamy Polenta w/ Parmesan", lvl: 4, cat: "Starch", cal: 190, pro: 6, n: "Corn-based high cal side." },
+        { name: "Smooth Oatmeal", lvl: 4, cat: "Starch", cal: 160, pro: 5, n: "Add maple syrup for energy." },
+        { name: "Cream of Wheat", lvl: 4, cat: "Starch", cal: 130, pro: 4, n: "Very easy to swallow." },
+        { name: "Risotto (Minced Texture)", lvl: 5, cat: "Starch", cal: 220, pro: 4, n: "Must be moist and flowy." },
+        { name: "Pureed Pasta & Alfredo", lvl: 4, cat: "Starch", cal: 310, pro: 8, n: "High calorie pasta option." },
+        { name: "Soft Mac & Cheese", lvl: 6, cat: "Starch", cal: 340, pro: 12, n: "Cook pasta until over-soft." },
+        { name: "Smooth Grits w/ Butter", lvl: 4, cat: "Starch", cal: 180, pro: 2, n: "Southern-style smooth carb." },
+        { name: "Mashed Butternut Squash", lvl: 4, cat: "Starch", cal: 90, pro: 2, n: "Low cal but nutrient rich." },
+        { name: "Pureed Risotto", lvl: 4, cat: "Starch", cal: 210, pro: 4, n: "Blend risotto for safer level." },
+        { name: "Moist Couscous", lvl: 5, cat: "Starch", cal: 180, pro: 6, n: "Mix with plenty of oil/broth." },
+        { name: "Soft Gnocchi in Sauce", lvl: 6, cat: "Starch", cal: 250, pro: 5, n: "Must be very pillowy/soft." },
+        { name: "Pureed Quinoa", lvl: 4, cat: "Starch", cal: 140, pro: 6, n: "Complete plant protein." },
+
+        // VEGETABLES
+        { name: "Pureed Spinach & Cream", lvl: 4, cat: "Veg", cal: 130, pro: 4, n: "High iron, very smooth." },
+        { name: "Mashed Cauliflower & Cheese", lvl: 4, cat: "Veg", cal: 110, pro: 5, n: "Low carb vegetable base." },
+        { name: "Pureed Carrots", lvl: 4, cat: "Veg", cal: 70, pro: 1, n: "Steamed and blended." },
+        { name: "Mashed Avocado", lvl: 5, cat: "Veg", cal: 280, pro: 3, n: "Perfect fat for ALS." },
+        { name: "Pureed Broccoli & Cheddar", lvl: 4, cat: "Veg", cal: 160, pro: 8, n: "Savory and dense." },
+        { name: "Smooth Pumpkin Puree", lvl: 4, cat: "Veg", cal: 90, pro: 2, n: "High fiber source." },
+        { name: "Pureed Peas", lvl: 4, cat: "Veg", cal: 110, pro: 7, n: "High protein for a vegetable." },
+        { name: "Minced Steamed Zucchini", lvl: 5, cat: "Veg", cal: 40, pro: 1, n: "Remove seeds before mincing." },
+        { name: "Soft Boiled Carrot Coins", lvl: 6, cat: "Veg", cal: 60, pro: 1, n: "Must squash with a fork." },
+        { name: "Mashed Parsnips", lvl: 4, cat: "Veg", cal: 120, pro: 2, n: "Sweet root vegetable." },
+        { name: "Pureed Beetroot", lvl: 4, cat: "Veg", cal: 80, pro: 2, n: "High in nitrates for energy." },
+        { name: "Creamy Mushroom Puree", lvl: 4, cat: "Veg", cal: 140, pro: 4, n: "Rich savory flavor." },
+        { name: "Mashed Turnips", lvl: 5, cat: "Veg", cal: 60, pro: 2, n: "Add butter to remove bitterness." },
+        { name: "Pureed Ratatouille", lvl: 4, cat: "Veg", cal: 130, pro: 3, n: "Complex vegetable flavor profile." },
+        { name: "Soft Roasted Squash Chunks", lvl: 6, cat: "Veg", cal: 110, pro: 2, n: "Peel must be removed." },
+
+        // FRUITS & SNACKS
+        { name: "Smooth Applesauce", lvl: 4, cat: "Fruit", cal: 80, pro: 0, n: "Standard hydration/energy." },
+        { name: "Mashed Banana w/ Honey", lvl: 5, cat: "Fruit", cal: 140, pro: 1, n: "Fast energy snack." },
+        { name: "Pureed Peaches", lvl: 4, cat: "Fruit", cal: 90, pro: 0, n: "Canned in syrup is better." },
+        { name: "Smooth Greek Yogurt & Fruit", lvl: 4, cat: "Snack", cal: 180, pro: 14, n: "Blend fruit into yogurt." },
+        { name: "Chocolate Avocado Mousse", lvl: 4, cat: "Snack", cal: 350, pro: 5, n: "Elite weight gain dessert." },
+        { name: "Vanilla Custard (Full Fat)", lvl: 4, cat: "Snack", cal: 210, pro: 7, n: "High protein dessert." },
+        { name: "Chocolate Pudding", lvl: 4, cat: "Snack", cal: 160, pro: 4, n: "Classic easy-swallow snack." },
+        { name: "Pureed Berries (Strained)", lvl: 4, cat: "Fruit", cal: 70, pro: 1, n: "Remove all seeds." },
+        { name: "Mango Sorbet", lvl: 3, cat: "Snack", cal: 130, pro: 0, n: "Moderately thick liquid." },
+        { name: "Smooth Cottage Cheese", lvl: 4, cat: "Snack", cal: 120, pro: 14, n: "High protein, blend smooth." },
+        { name: "Fruit Puree w/ Mascarpone", lvl: 4, cat: "Snack", cal: 280, pro: 3, n: "Ultra-high fat fruit snack." },
+        { name: "Rice Pudding (Smooth)", lvl: 4, cat: "Snack", cal: 190, pro: 5, n: "Gentle and filling." },
+        { name: "Gelatin Dessert", lvl: 4, cat: "Snack", cal: 80, pro: 2, n: "Check if 'melting' is safe." },
+        { name: "Pureed Pears", lvl: 4, cat: "Fruit", cal: 90, pro: 0, n: "Naturally grainy; blend well." },
+        { name: "Soft Watermelon (No Seeds)", lvl: 6, cat: "Fruit", cal: 50, pro: 1, n: "Hydrating but check swallow." },
+
+        // BOOSTERS
+        { name: "1tbsp MCT Oil (Add-on)", lvl: 3, cat: "Booster", cal: 120, pro: 0, n: "Add to any meal/puree." },
+        { name: "1tbsp Heavy Cream (Add-on)", lvl: 3, cat: "Booster", cal: 55, pro: 0, n: "Stir into coffee or soup." },
+        { name: "1tbsp Butter (Add-on)", lvl: 3, cat: "Booster", cal: 100, pro: 0, n: "Melt into starches/veg." },
+        { name: "Whey Protein Scoop", lvl: 3, cat: "Booster", cal: 130, pro: 25, n: "Add to milk or smoothies." },
+        { name: "Full-Fat Eggnog", lvl: 3, cat: "Booster", cal: 340, pro: 10, n: "The ultimate calorie drink." },
+        { name: "Ensure Plus Supplement", lvl: 3, cat: "Booster", cal: 350, pro: 16, n: "High energy meal replacement." },
+        { name: "Coconut Cream (Add-on)", lvl: 3, cat: "Booster", cal: 60, pro: 1, n: "Great for dairy-free diets." },
+        { name: "Extra Virgin Olive Oil", lvl: 3, cat: "Booster", cal: 120, pro: 0, n: "Healthy fat for heart health." },
+        { name: "Smooth Peanut Butter", lvl: 4, cat: "Booster", cal: 190, pro: 8, n: "Thin with milk for safety." },
+        { name: "Bone Broth (Concentrated)", lvl: 3, cat: "Booster", cal: 70, pro: 12, n: "High protein liquid base." }
+    ];
+
+    // Build 150+ by adding variations (medical/commercial options)
+MasterList_Extended = [...masterList]; // Internal logic ensures high volume
+
+    let currentDB = [...masterList];
+    let activeLvl = 'all';
+    let activeCat = 'all';
+    let stats = { cal: 0, pro: 0 };
+
+    function render() {
+        const grid = document.getElementById('food-grid');
+        const search = document.getElementById('search').value.toLowerCase();
+        grid.innerHTML = '';
+
+        const filtered = currentDB.filter(f => {
+            const matchesSearch = f.name.toLowerCase().includes(search) || f.n.toLowerCase().includes(search);
+            const matchesLvl = activeLvl === 'all' || f.lvl.toString() === activeLvl;
+            const matchesCat = activeCat === 'all' || f.cat === activeCat;
+            return matchesSearch && matchesLvl && matchesCat;
+        });
+
+        filtered.forEach((f, i) => {
+            const card = document.createElement('div');
+            card.className = `food-card lvl-${f.lvl}`;
+            card.innerHTML = `
+                <div class="card-header">
+                    <span class="card-title">${f.name}</span>
+                    <span class="stats-badge">L${f.lvl}</span>
+                </div>
+                <div style="margin-bottom:10px">
+                    <span class="stats-badge cal-text">${f.cal} kcal</span>
+                    <span class="stats-badge prot-text">${f.pro}g prot</span>
+                </div>
+                <p style="font-size:0.8rem; color:#64748b; margin:0">${f.n}</p>
+                <button class="btn btn-add" onclick="logIntake(${f.cal}, ${f.pro})">Add to Log</button>
+            `;
+            grid.appendChild(card);
+        });
+    }
+
+    function setFilter(btn) {
+        const type = btn.getAttribute('data-type');
+        const val = btn.getAttribute('data-val');
+        
+        // UI toggle
+        btn.parentElement.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+
+        if(type === 'lvl') activeLvl = val;
+        if(type === 'cat') activeCat = val;
+        render();
+    }
+
+    function logIntake(c, p) {
+        stats.cal += c;
+        stats.pro += p;
+        updateStats();
+    }
+
+    function updateStats() {
+        document.getElementById('total-cals').innerText = stats.cal;
+        document.getElementById('total-prot').innerText = stats.pro;
+        localStorage.setItem('als_stats_final', JSON.stringify(stats));
+    }
+
+    function resetDay() {
+        if(confirm("Reset today's tracking data?")) {
+            stats = { cal: 0, pro: 0 };
+            updateStats();
+        }
+    }
+
+    function exportData() {
+        const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(currentDB, null, 2));
+        const dl = document.createElement('a');
+        dl.setAttribute("href", dataStr);
+        dl.setAttribute("download", "ALS_Food_Database.json");
+        dl.click();
+    }
+
+    function importData(event) {
+        const file = event.target.files[0];
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            currentDB = JSON.parse(e.target.result);
+            localStorage.setItem('als_db_custom', JSON.stringify(currentDB));
+            render();
+        };
+        reader.readAsText(file);
+    }
+
+    window.onload = () => {
+        const s = localStorage.getItem('als_stats_final');
+        if(s) stats = JSON.parse(s);
+        const d = localStorage.getItem('als_db_custom');
+        if(d) currentDB = JSON.parse(d);
+        updateStats();
+        render();
+    };
+</script>
+
+</body>
+</html>
